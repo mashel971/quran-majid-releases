@@ -1,0 +1,22 @@
+# Lives in mashel971/quran-majid-releases as .github/workflows/release.yml: turns what arrives on "incoming" into a release.
+name: Release
+on:
+  push:
+    branches: [incoming]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat part_* > QuranMajid.apk && sha256sum -c sum.txt
+          name=$(python3 -c "import json;print(json.load(open('version.json'))['name'])")
+          build=$(python3 -c "import json;print(int(json.load(open('version.json'))['build']))")
+          python3 -c "import json;print('\n'.join('- '+x for x in json.load(open('version.json'))['en']))" > notes.md
+          gh release create "v$name-b$build" QuranMajid.apk version.json --target main --title "Quran Majid $name ($build)" --notes-file notes.md --latest
+          git push origin --delete incoming
